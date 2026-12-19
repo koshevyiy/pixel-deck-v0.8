@@ -1,0 +1,21 @@
+# секреты и личные настройки: никогда не публикуем
+token.txt
+settings.json
+.env
+.env.*
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# система и редакторы
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+*.log

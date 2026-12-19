@@ -1,0 +1,42 @@
+# Каждый режим = вкладка. apps/hotkeys — кнопки на вкладке.
+# cmd — любая команда Windows (start discord: / код / путь к exe).
+game:
+  title: GAME
+  volumes: { master: 80, discord: 100, spotify: 30 }   # имена процессов без .exe
+  close: ["slack.exe"]
+  apps:
+    - { title: Steam,   cmd: "start steam:" }
+    - { title: Discord, cmd: "start discord:" }
+    - { title: YT Music, cmd: "start https://music.youtube.com" }
+    - { title: Telegram, cmd: "start tg:" }
+  hotkeys:
+    - { title: Mic mute,       keys: "ctrl+alt+m" }
+    - { title: "Voice - robot",   keys: "ctrl+alt+1" }
+    - { title: "Voice - low",     keys: "ctrl+alt+2" }
+    - { title: "Voice - normal",  keys: "ctrl+alt+0" }
+work:
+  title: WORK
+  volumes: { master: 40, spotify: 20 }
+  close: ["steam.exe", "discord.exe"]
+  apps:
+    - { title: VS Code,  cmd: "code" }
+    - { title: Chrome,   cmd: "start chrome" }
+    - { title: Telegram, cmd: "start tg:" }
+    - { title: Firefox,  cmd: "start firefox" }
+  hotkeys:
+    - { title: Mic mute, keys: "ctrl+alt+m" }
+content:
+  title: CONTENT
+  volumes: { master: 60 }
+  close: []
+  apps:
+    - { title: YouTube, cmd: "start https://youtube.com" }
+    - { title: Telegram, cmd: "start tg:" }
+    - { title: YT Music, cmd: "start https://music.youtube.com" }
+  hotkeys: []
+night:
+  title: NIGHT
+  volumes: { master: 15 }
+  close: []
+  apps: []
+  hotkeys: []

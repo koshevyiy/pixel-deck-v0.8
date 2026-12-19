@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Pixel Deck v0.9</title>
+<style>
+:root{--ink:#0b0b0b;--paper:#ecebe6;--acc:#66d933;--acc2:#b8f08a;--bad:#e33;--s:1;--disp:Impact,"Roboto Condensed","Arial Narrow",sans-serif;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ font:700 15px "Arial Narrow","Roboto Condensed",Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+button{touch-action:manipulation;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* интерфейс рисуется в виртуальном размере (860x380 или 400x760) и масштабируется (--s) под экран */
+#app{position:relative;width:calc(100% / var(--s));height:calc(100% / var(--s));transform:scale(var(--s));transform-origin:0 0;
+ display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px;border-radius:18px;overflow:hidden;
+ background:var(--paper) radial-gradient(rgba(0,0,0,.14) 1px,transparent 1.4px) 0 0/5px 5px}
+header{display:flex;align-items:center;gap:12px;min-width:0}
+.ttl{flex:none}
+h1{margin:0;font:900 32px/1 var(--disp)}
+#sub{font-size:12px;line-height:1.3;white-space:nowrap}
+#back{font-size:17px;padding:11px 14px}
+#np{flex:1 1 0;min-width:0;align-self:stretch;border:2px solid var(--ink);background:rgba(255,255,255,.6);padding:2px 10px;
+ display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+body[data-s=media] #np{visibility:hidden}
+#np small{font-size:11px;letter-spacing:.1em}
+.mq{min-width:0;overflow:hidden;white-space:pre;font-size:16px;font-weight:900}.mq span{display:inline-block}
+@keyframes mq{to{transform:translateX(-50%)}}
+#clock{flex:none;display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:6px;background:var(--ink);color:var(--paper);
+ padding:3px 9px 4px;box-shadow:3px 3px 0 var(--acc);font-family:var(--disp);font-variant-numeric:tabular-nums}
+#clock .hm{font-size:34px;line-height:1;letter-spacing:.02em}#clock b{font-weight:900}#clock i{font-style:normal}
+#sec{font-size:17px;color:var(--acc2)}
+#dt{grid-column:1/3;font:700 11px "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.16em}
+.dot{flex:none;width:14px;height:14px;background:var(--acc);border:2px solid var(--ink);border-radius:50%}.dot.bad{background:var(--bad)}
+.strip{flex:none;height:8px;background:conic-gradient(var(--ink) 25%,var(--acc) 0 50%,var(--ink) 0 75%,var(--acc) 0) 0 0/8px 8px;border:2px solid var(--ink)}
+#scr{position:relative;flex:1;min-height:0;transition:opacity .2s}
+body.off #scr{opacity:.45}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 6px 6px 0}
+.btn{border:3px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px;min-width:0;box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:none;background:var(--acc)}
+.btn.ok{background:var(--acc)}
+.btn.err{background:var(--bad);color:#fff}
+.btn.sel{background:var(--ink);color:var(--paper)}
+svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:miter}
+svg .f{fill:currentColor}
+/* главное меню: крупные плитки */
+#s-home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;padding:10px 14px;min-width:0;
+ border:3px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;letter-spacing:inherit;text-transform:inherit;box-shadow:5px 5px 0 var(--ink)}
+.tile:active{transform:translate(5px,5px);box-shadow:none;background:var(--acc)}
+.tile svg{position:absolute;top:10px;right:12px;width:42px;height:42px}
+.tile b{font:900 38px/1 var(--disp)}
+.tile small{font-size:14px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .bar{height:10px;margin-top:7px;border:2px solid var(--ink);background:linear-gradient(var(--acc),var(--acc)) 0 0/var(--v,0%) 100% no-repeat}
+/* экраны с крупными кнопками */
+.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-content:start}
+.btn.bb{min-height:92px;font-size:23px;font-weight:900;line-height:1.1;letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.btn.bb small{display:block;font-size:14px;font-weight:700;margin-top:7px}
+#modes .btn{min-height:76px}
+.btn.act{grid-column:1/-1;background:var(--acc)}
+.empty{grid-column:1/-1;padding:20px;font-size:17px;line-height:1.5}
+/* экран музыки */
+#s-media{display:flex;flex-direction:column;gap:12px}
+#card{flex:none;border:3px solid var(--ink);background:rgba(255,255,255,.7);box-shadow:4px 4px 0 var(--ink);padding:9px 14px}
+#card .mq{font:900 30px/1.25 var(--disp)}#card small{font-size:13px}
+.m4{flex:1;min-height:90px;display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:12px}
+.m4 .btn{display:grid;place-items:center}.m4 svg{width:54px;height:54px}
+/* экран звука */
+#snd{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-content:start}
+.row{border:3px solid var(--ink);background:rgba(255,255,255,.7);padding:6px 12px 2px;box-shadow:4px 4px 0 var(--ink);min-width:0}
+.row.master{grid-column:1/-1;background:var(--acc2)}
+.rh{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;gap:10px}
+.rh span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh output{font:900 28px var(--disp)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:52px;background:transparent;margin:0;touch-action:pan-y;
+ --t:linear-gradient(90deg,var(--ink) var(--v,0%),transparent 0),repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 10px)}
+input[type=range]::-webkit-slider-runnable-track{height:20px;border:2px solid var(--ink);background:var(--t)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:48px;margin-top:-16px;background:var(--acc);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+input[type=range]::-moz-range-track{height:16px;border:2px solid var(--ink);background:var(--t)}
+input[type=range]::-moz-range-thumb{width:28px;height:42px;border-radius:0;background:var(--acc);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:90%;background:var(--ink);color:var(--paper);padding:11px 18px;
+ font-size:16px;box-shadow:4px 4px 0 var(--bad);z-index:5}
+/* вертикальный экран */
+.port header{flex-wrap:wrap}.port .ttl{flex:1;min-width:0}.port #sub{overflow:hidden;text-overflow:ellipsis}
+.port #np{order:9;flex:1 0 100%;height:46px}.port[data-s=media] #np{display:none}
+.port #s-home{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.port .big{grid-template-columns:repeat(2,minmax(0,1fr))}
+.port .m4{grid-template-columns:1fr 1fr}
+@media (prefers-reduced-motion:reduce){.mq span{animation:none!important}}
+</style></head><body data-s="home">
+<div id="app">
+ <header>
+  <button class="btn" id="back" aria-label="Back" hidden>◀ BACK</button>
+  <div class="ttl"><div id="sub">// CONNECTING…</div><h1 id="title">DECK</h1></div>
+  <div id="np"><small class="npl">NOTHING PLAYING</small><div class="mq"><span>—</span></div></div>
+  <div id="clock"><span class="hm"><b id="hh">00</b><i>:</i><b id="mm">00</b></span><span id="sec">00</span><small id="dt"></small></div>
+  <span class="dot bad" id="dot" role="img" aria-label="Offline"></span>
+ </header>
+ <div class="strip"></div>
+ <div id="scr">
+  <section class="scr" id="s-home">
+   <button class="tile" data-go="sound"><svg viewBox="0 0 24 24"><path class="f" d="M3 9h4l5-5v16l-5-5H3z"/><path d="M15.5 8.5v7M19.5 5v14"/></svg><b>SOUND</b><small id="t-sound"></small><span class="bar" id="t-bar"></span></button>
+   <button class="tile" data-go="apps"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><path class="f" d="M14 14h7v7h-7z"/></svg><b>APPS</b><small id="t-apps"></small></button>
+   <button class="tile" data-go="keys"><svg viewBox="0 0 24 24"><path class="f" d="M13 2L4 14h7l-1 8 10-13h-7z"/></svg><b>QUICK</b><small id="t-keys"></small></button>
+   <button class="tile" data-go="media"><svg viewBox="0 0 24 24"><path d="M9 18V4h11v12"/><path class="f" d="M4 16h5v5H4zM15 14h5v5h-5z"/></svg><b>MEDIA</b><small id="t-media"></small></button>
+   <button class="tile" data-go="fx"><svg viewBox="0 0 24 24"><path class="f" d="M10 10h4v4h-4zM10 2h4v4h-4zM10 18h4v4h-4zM2 10h4v4H2zM18 10h4v4h-4z"/></svg><b>FX</b><small id="t-fx"></small></button>
+   <button class="tile" data-go="mode"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/><path class="f" d="M6 4h5v6H6zM13 14h5v6h-5z"/></svg><b>MODE</b><small id="t-mode"></small></button>
+  </section>
+  <section class="scr" id="s-sound" hidden><div id="snd"></div></section>
+  <section class="scr" id="s-apps" hidden><div class="big" id="apps"></div></section>
+  <section class="scr" id="s-keys" hidden><div class="big" id="keys"></div></section>
+  <section class="scr" id="s-media" hidden>
+   <div id="card"><small class="npl">NOTHING PLAYING</small><div class="mq"><span>—</span></div></div>
+   <div class="m4">
+    <button class="btn" data-m="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path class="f" d="M20 4v16L8 12z"/><path d="M5 4v16"/></svg></button>
+    <button class="btn" data-m="playpause" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="pp"></svg></button>
+    <button class="btn" data-m="next" aria-label="Next"><svg viewBox="0 0 24 24"><path class="f" d="M4 4v16l12-8z"/><path d="M19 4v16"/></svg></button>
+    <button class="btn" data-m="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path class="f" d="M3 9h4l5-5v16l-5-5H3z"/><path d="M15 9l6 6M21 9l-6 6"/></svg></button>
+   </div></section>
+  <section class="scr" id="s-fx" hidden><div class="big">
+   <button class="btn bb" data-fx="paint">PAINT<small>PIXEL TRAIL, 30 SEC</small></button>
+   <button class="btn bb" data-fx="glitch">GLITCH<small>SCREEN NOISE, 30 SEC</small></button>
+   <button class="btn bb" data-fx="off">STOP FX</button>
+   <button class="btn bb" id="mas"></button><button class="btn bb" id="gam"></button></div></section>
+  <section class="scr" id="s-mode" hidden><div class="big" id="modes"></div></section>
+ </div>
+ <div id="toast" role="status" hidden></div>
+</div>
+<script>
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const T=new URLSearchParams(location.search).get('t')||store.get('t');
+const $=id=>document.getElementById(id),$$=s=>document.querySelectorAll(s),enc=encodeURIComponent;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const api=(p,m='POST',ms=4000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+ return fetch('/api'+p+'?t='+enc(T),{method:m,signal:c.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).finally(()=>clearTimeout(t))};
+const buzz=()=>navigator.vibrate&&navigator.vibrate(12);
+const NAMES={home:'DECK',sound:'SOUND',apps:'APPS',keys:'QUICK',media:'MEDIA',fx:'FX',mode:'MODE'};
+let S=null,view=null,cur='home',sig='',sndKey='',drag=false,busy=false,again=false,lost=false,npText=null,toastT;
+document.addEventListener('pointerdown',e=>{if(e.target.type==='range')drag=true});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>drag=false));
+function toast(x){$('toast').textContent=x;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,2500)}
+const why=e=>e===400?'BAD KEY IN MODES.YAML':e===401?'BAD TOKEN':e===404?'NOT FOUND, CHECK MODES.YAML':typeof e==='number'?'AGENT ERROR '+e:'NO LINK TO PC';
+
+/* адаптивный масштаб под экран телефона, отдельно для вертикального и горизонтального положения */
+function fit(){const cs=getComputedStyle(document.body);
+ const w=innerWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+ const port=h>w,BW=port?400:860,BH=port?700:380;document.body.classList.toggle('port',port);
+ document.documentElement.style.setProperty('--s',Math.max(.5,Math.min(1.8,Math.min(w/BW,h/BH))).toFixed(3));
+ npText=null;if(S)nowPlaying()}
+window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,200));
+
+/* навигация: главное меню -> экран -> назад (жест «назад» на телефоне тоже работает) */
+function show(n,push){cur=n;document.body.dataset.s=n;
+ Object.keys(NAMES).forEach(k=>$('s-'+k).hidden=k!==n);$('back').hidden=n==='home';$('title').textContent=NAMES[n];
+ if(push)history.pushState({s:n},'');npText=null;if(S)draw(true)}
+history.replaceState({s:'home'},'');
+window.addEventListener('popstate',e=>show((e.state&&e.state.s)||'home'));
+$('back').onclick=()=>{buzz();if(history.state&&history.state.s&&history.state.s!=='home')history.back();else show('home')};
+$$('[data-go]').forEach(b=>b.onclick=()=>{buzz();show(b.dataset.go,true)});
+
+/* кнопка зеленеет, только когда ПК подтвердил действие, и краснеет при ошибке */
+async function fire(path,b,ms){buzz();let c='ok';try{await api(path,'POST',ms)}catch(e){c='err';toast(why(e))}
+ if(b){b.classList.add(c);setTimeout(()=>b.classList.remove(c),450)}return c==='ok'}
+function bigBtns(id,items,note){const g=$(id);g.innerHTML='';
+ if(!items.length&&note)g.append(el('div','empty',note));
+ items.forEach(([t,fn,cls,sub])=>{const b=el('button','btn bb'+(cls?' '+cls:''),t);if(sub)b.append(el('small','',sub));b.onclick=()=>fn(b);g.append(b)})}
+function build(){const m=S.modes[view],v=enc(view);
+ bigBtns('apps',m.apps.map((t,i)=>[t,b=>fire('/launch/'+v+'/'+i,b)]),'NO APPS IN '+m.title+'. ADD THEM IN MODES.YAML');
+ bigBtns('keys',m.hotkeys.map((t,i)=>[t,b=>fire('/hotkey/'+v+'/'+i,b)]),'NO QUICK BUTTONS IN '+m.title+'. ADD THEM IN MODES.YAML');
+ const does=[Object.entries(m.volumes).map(([k,x])=>k+' '+x).join(', '),m.close.length?'closes '+m.close.join(', '):''].filter(Boolean).join(' / ');
+ const md=[['▶ ACTIVATE '+m.title,async b=>{await fire('/mode/'+v,b,15000);poll()},'act',does]];
+ Object.entries(S.modes).forEach(([k,x])=>md.push([x.title,()=>{buzz();view=k;store.set('v',k);draw(true)},k===view?'sel':'',k===S.mode?'● ACTIVE':'']));
+ bigBtns('modes',md)}
+
+/* громкость: один запрос за раз, всегда уходит последнее значение */
+const vol={};
+async function setVol(p,v){const s=vol[p]||(vol[p]={});s.next=v;s.at=Date.now();if(s.run)return;s.run=true;
+ while(s.next!=null){const x=s.next;s.next=null;try{await api(p+x)}catch(e){toast(why(e))}s.at=Date.now();await new Promise(r=>setTimeout(r,40))}
+ s.run=false}
+const paint=(i,o)=>{i.style.setProperty('--v',i.value+'%');o.textContent=i.value};
+function sound(){if(drag)return;
+ const rows=[['MASTER',S.master,'/master/'],...Object.entries(S.apps).map(([n,v])=>[n,v,'/app/'+enc(n)+'/'])];
+ const key=rows.map(r=>r[2]).join('|');
+ if(key!==sndKey){sndKey=key;const box=$('snd');box.innerHTML='';
+  rows.forEach(([n,v,p])=>{const r=el('div','row'+(p==='/master/'?' master':'')),h=el('div','rh'),o=el('output'),i=document.createElement('input');
+   i.type='range';i.min=0;i.max=100;i.value=v;i.dataset.p=p;i.setAttribute('aria-label',n+' volume');paint(i,o);
+   i.oninput=()=>{paint(i,o);setVol(p,i.value)};
+   h.append(el('span','',n),o);r.append(h,i);box.append(r)})}
+ else $$('#snd input').forEach(i=>{const r=rows.find(x=>x[2]===i.dataset.p),s=vol[i.dataset.p];
+  if(r&&!(s&&Date.now()-s.at<1500)){i.value=r[1];paint(i,i.parentNode.querySelector('output'))}})}
+function nowPlaying(){
+ const n=S.now||{},t=[n.artist,n.title].filter(Boolean).join(' — ');
+ $$('.npl').forEach(e=>e.textContent=t?(n.playing?'▶ NOW PLAYING':'❚❚ PAUSED'):'NOTHING PLAYING');
+ $('pp').innerHTML=n.playing?'<path class="f" d="M5 4h5v16H5zM14 4h5v16h-5z"/>':'<path class="f" d="M6 3v18l15-9z"/>';
+ if(t===npText)return;npText=t;
+ $$('.mq').forEach(box=>{const e=box.firstElementChild;e.style.animation='none';e.textContent=t||'—';
+  requestAnimationFrame(()=>{if(npText===t&&t&&e.textContent===t&&box.clientWidth&&e.scrollWidth>box.clientWidth){const g='   ///   ';e.textContent=t+g+t+g;
+   e.style.animation='mq '+Math.max(6,e.scrollWidth/2/45)+'s linear infinite'}})})}
+function toggles(){[['mas','MASCOT',S.mascot,'GIRL ON PC SCREEN'],['gam','OVER GAMES',S.games,'SHOW OVER FULLSCREEN']].forEach(([id,t,on,d])=>{
+ const b=$(id),x=t+': '+(on?'ON':'OFF');if(b.dataset.x===x)return;b.dataset.x=x;b.textContent=x;b.append(el('small','',d));
+ b.classList.toggle('ok',on);b.setAttribute('aria-pressed',on)})}
+const count=(n,w)=>n+' '+w+(n===1?'':'S');
+function tiles(){const m=S.modes[view],n=S.now||{};
+ $('t-sound').textContent='MASTER '+S.master;$('t-bar').style.setProperty('--v',S.master+'%');
+ $('t-apps').textContent=count(m.apps.length,'APP');
+ $('t-keys').textContent=count(m.hotkeys.length,'HOTKEY');
+ $('t-media').textContent=n.title?(n.playing?'▶ ':'❚❚ ')+n.title:'NOTHING PLAYING';
+ $('t-fx').textContent='MASCOT '+(S.mascot?'ON':'OFF');
+ $('t-mode').textContent=m.title+(S.mode===view?' ● ACTIVE':'')}
+function draw(force){
+ const m=S.modes[view];
+ $('title').textContent=NAMES[cur];$('sub').textContent=lost?'// RECONNECTING…':S.error?'// ERROR IN '+S.error:'// '+m.title+(S.mode===view?' ●':'');
+ const s=JSON.stringify([S.modes,S.mode,view]);
+ if(force||s!==sig){sig=s;build()}
+ sound();nowPlaying();toggles();tiles()}
+function link(ok){lost=!ok;document.body.classList.toggle('off',!ok);$('dot').className='dot'+(ok?'':' bad');$('dot').setAttribute('aria-label',ok?'Connected':'Offline')}
+async function poll(){
+ if(busy){again=true;return}busy=true;
+ try{S=await api('/state','GET');link(true);store.set('t',T);
+  if(!view||!S.modes[view]){const v=store.get('v');view=S.modes[v]?v:Object.keys(S.modes)[0]}
+  draw()}
+ catch(e){const c=typeof e==='number'?e:0;link(false);
+  if(!S||c===401){$('title').textContent=c===401?'BAD TOKEN':c?'AGENT ERROR '+c:'NO LINK';
+   $('sub').textContent=c===401?'// OPEN THE LINK FROM THE PC':c?'// SEE AGENT CONSOLE':'// CHECK WIFI / FIREWALL'}
+  else $('sub').textContent='// RECONNECTING…'}
+ finally{busy=false;if(again){again=false;poll()}}}
+const toggle=(id,path,key)=>$(id).onclick=async()=>{if(!S)return;buzz();try{await api(path+(S[key]?'off':'on'))}catch(e){toast(why(e))}poll()};
+toggle('mas','/mascot/','mascot');toggle('gam','/games/','games');
+$$('[data-m]').forEach(b=>b.onclick=()=>fire('/media/'+b.dataset.m,b));
+$$('[data-fx]').forEach(b=>b.onclick=()=>fire('/fx/'+b.dataset.fx,b));
+function tick(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+ $('hh').textContent=p(d.getHours());$('mm').textContent=p(d.getMinutes());$('sec').textContent=p(d.getSeconds());
+ $('dt').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase().replace(/,/g,'')}
+let wl=null;
+async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){drag=false;wake();fit();poll()}});
+document.addEventListener('pointerdown',wake);window.addEventListener('online',poll);
+fit();wake();tick();setInterval(tick,1000);poll();setInterval(()=>{if(!document.hidden)poll()},4000);
+</script></body></html>
